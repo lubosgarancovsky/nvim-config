@@ -67,6 +67,7 @@ return {
 						exclude = excluded,
 
 						include = {
+							".zshrc",
 							".env",
 							".env.*",
 							"*local*",
@@ -77,6 +78,10 @@ return {
 							".pi",
 							"AGENTS*",
 							"CLAUDE*",
+							"data",
+							"workspace",
+							"outputs",
+							"models",
 						},
 					},
 					files = {
