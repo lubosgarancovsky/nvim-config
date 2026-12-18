@@ -1,5 +1,6 @@
 local cfg = require("config.settings").load()
 
+-- Will not be displayed in picker
 local excluded = {
 	".git",
 	"node_modules",
@@ -8,8 +9,25 @@ local excluded = {
 	".yarn",
 	".vscode",
 	".idea",
-	"coverage",
 	".next",
+	"coverage",
+}
+
+-- Will be displayed in picker even if gitignored
+local included = {
+	".zshrc",
+	".env",
+	".env.*",
+	"*local*",
+	".storybook",
+	".nvmrc",
+	".gitignore",
+	".gitkeep",
+	".pi",
+	"AGENTS*",
+	"CLAUDE*",
+	"workspace",
+	"private",
 }
 
 return {
@@ -65,24 +83,7 @@ return {
 							},
 						},
 						exclude = excluded,
-
-						include = {
-							".zshrc",
-							".env",
-							".env.*",
-							"*local*",
-							".storybook",
-							".nvmrc",
-							".gitignore",
-							".gitkeep",
-							".pi",
-							"AGENTS*",
-							"CLAUDE*",
-							"data",
-							"workspace",
-							"outputs",
-							"models",
-						},
+						include = included,
 					},
 					files = {
 						hidden = true,
@@ -110,60 +111,6 @@ return {
 				sections = {
 					{ section = "header" },
 					{ section = "keys", gap = 1, padding = 1 },
-					{
-						pane = 2,
-						icon = " ",
-						title = "Recent Files",
-						section = "recent_files",
-						indent = 2,
-						padding = 1,
-					},
-					{ pane = 2, icon = " ", title = "Projects", section = "projects", indent = 2, padding = 1 },
-					{
-						pane = 2,
-						icon = " ",
-						desc = "Browse Repo",
-						padding = 1,
-						key = "b",
-						action = function()
-							Snacks.gitbrowse()
-						end,
-					},
-					function()
-						local in_git = Snacks.git.get_root() ~= nil
-						local cmds = {
-							{
-								icon = " ",
-								title = "Git Status",
-								cmd = "git --no-pager diff --stat -B -M -C",
-								height = 6,
-							},
-						}
-						return vim.tbl_map(function(cmd)
-							return vim.tbl_extend("force", {
-								pane = 2,
-								section = "terminal",
-								enabled = in_git,
-								padding = 1,
-								ttl = 5 * 60,
-								indent = 3,
-							}, cmd)
-						end, cmds)
-					end,
-					{
-						pane = 2,
-						section = "terminal",
-						icon = "󰜘 ",
-						title = "Recent Commits",
-						cmd = "git log --oneline -8",
-						height = 6,
-						padding = 1,
-						ttl = 5 * 60,
-						enabled = function()
-							return Snacks.git.get_root() ~= nil
-						end,
-					},
-					{ section = "startup" },
 				},
 				preset = {
 					header = cfg.ui.header,
