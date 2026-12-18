@@ -30,6 +30,11 @@ return {
 	{
 		"saghen/blink.cmp",
 
+		-- Pinned to a release tag, not `main`. Fact: the lockfile tracked branch
+		-- main, and blink only downloads prebuilt Rust binaries when the plugin
+		-- is on a release tag (or force_version is set).
+		version = "1.*",
+
 		dependencies = {
 			"L3MON4D3/LuaSnip",
 			"saghen/blink.lib",
@@ -61,7 +66,9 @@ return {
 			},
 
 			fuzzy = {
-				implementation = "lua",
+				-- Rust matcher: typo resistance, unicode, better sorting. Falls back
+				-- to Lua with a warning if the prebuilt binary cannot be downloaded.
+				implementation = "prefer_rust_with_warning",
 			},
 		},
 	},

@@ -11,7 +11,16 @@ local function run()
 	vim.opt.rtp:prepend(root)
 	vim.go.loadplugins = true
 	dofile(root .. "/init.lua")
-	require("lazy").load({ plugins = { "nvim-lspconfig", "vim-dadbod-ui", "codecompanion.nvim", "overseer.nvim" } })
+	require("lazy").load({
+		plugins = {
+			"nvim-lspconfig",
+			"vim-dadbod-ui",
+			"codecompanion.nvim",
+			"overseer.nvim",
+			"persistence.nvim",
+			"conform.nvim",
+		},
+	})
 
 	local ts = vim.lsp.config.ts_ls
 	assert(ts.settings.typescript.inlayHints.includeInlayParameterNameHints == "all", "TypeScript settings lost")
@@ -24,6 +33,35 @@ local function run()
 	assert(ts.capabilities.textDocument.completion.completionItem.snippetSupport, "Blink capabilities lost")
 	assert(ts.keys == nil and vim.lsp.config["*"].keys == nil, "Keymaps leaked into LSP configuration")
 	assert(vim.lsp.is_enabled("ts_ls"), "Mason did not enable TypeScript")
+
+	-- Neovim's default gr* keymaps must be gone; config/keymaps.lua deletes them
+	-- at startup. Verified core sets these before user config runs.
+	for _, lhs in ipairs({ "grn", "gra", "grr" }) do
+		assert(vim.fn.maparg(lhs, "n") == "", "Default LSP keymap " .. lhs .. " still mapped")
+	end
+
+	-- persistence.nvim defines no keymaps; the session keys come from editor.lua.
+	assert(vim.fn.maparg("<leader>qs", "n") ~= "", "No session restore keymap")
+	assert(vim.fn.maparg("<leader>ql", "n") ~= "", "No last-session restore keymap")
+
+	-- Aerial keeps the symbol outline; the duplicate Snacks picker is removed.
+	assert(vim.fn.maparg("<leader>fs", "n") == "", "Duplicate symbol picker still mapped")
+
+	-- Save formatting is conform's own autocmd, not a hand-rolled BufWritePre.
+	local conform_after_save = false
+	for _, autocmd in pairs(vim.api.autocmd_get()) do
+		if autocmd.desc == "Format after save" then
+			conform_after_save = true
+		end
+	end
+	assert(conform_after_save, "conform format_after_save autocmd missing")
+
+	local conform = require("conform")
+	assert(conform.formatters_by_ft.sh[1] == "shfmt", "No shell formatter")
+	assert(conform.formatters_by_ft.markdown[1] == "prettierd", "No markdown formatter")
+	assert(conform.formatters_by_ft.yaml[1] == "prettier", "No YAML formatter")
+
+	assert(require("blink.cmp.config").fuzzy.implementation == "prefer_rust_with_warning", "Blink still uses Lua fuzzy matcher")
 
 	local chat = require("codecompanion.config").interactions.chat
 	assert(vim.deep_equal(chat.tools.opts.default_tools, { "agent" }), "Chat tools not configured")
@@ -55,6 +93,11 @@ local function run()
 		"markdown_inline",
 		"python",
 		"sql",
+		"scss",
+		"toml",
+		"dockerfile",
+		"make",
+		"regex",
 		"tsx",
 		"typescript",
 		"yaml",
@@ -86,6 +129,10 @@ local function run()
 		"yaml",
 		"markdown",
 		"lua",
+		"scss",
+		"toml",
+		"dockerfile",
+		"make",
 	}) do
 		vim.cmd.enew()
 		vim.bo.filetype = ft

@@ -26,11 +26,7 @@ vim.keymap.set("n", "<leader>wd", "<cmd>close<cr>", {
 })
 
 vim.keymap.set("n", "<leader>wo", "<cmd>only<cr>", {
-	desc = "Close window",
-})
-
-vim.keymap.set("n", "<leader>w=", "<C-w>=", {
-	desc = "Equalize windows",
+	desc = "Keep only this window",
 })
 
 vim.keymap.set("n", "<leader>w=", "<C-w>=", {
@@ -50,6 +46,24 @@ vim.keymap.set("n", "<M-=>", "5<C-w>+", {
 })
 
 vim.keymap.set("n", "<M-->", "5<C-w>-", {
+	desc = "Decrease height",
+})
+
+-- Same actions with terminal-safe keys. Many terminals never send <M-*> with
+-- punctuation, so <M-.> style keys are sugar, not the primary mapping.
+vim.keymap.set("n", "<leader>w>", "5<C-w>>", {
+	desc = "Increase width",
+})
+
+vim.keymap.set("n", "<leader>w<", "5<C-w><", {
+	desc = "Decrease width",
+})
+
+vim.keymap.set("n", "<leader>w+", "5<C-w>+", {
+	desc = "Increase height",
+})
+
+vim.keymap.set("n", "<leader>w-", "5<C-w>-", {
 	desc = "Decrease height",
 })
 

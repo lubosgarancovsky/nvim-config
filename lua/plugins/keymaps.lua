@@ -30,6 +30,10 @@ return {
 					group = "Buffer",
 				},
 				{
+					"<leader>q",
+					group = "Sessions",
+				},
+				{
 					"<leader>c",
 					group = "Code",
 				},

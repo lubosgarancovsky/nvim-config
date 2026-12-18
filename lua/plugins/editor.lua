@@ -337,6 +337,34 @@ return {
 		"folke/persistence.nvim",
 		event = "BufReadPre",
 
+		-- persistence.nvim registers no keymaps by itself (verified: no keymap
+		-- calls in its source), so the session controls are defined here.
+		keys = {
+			{
+				"<leader>qs",
+				function()
+					require("persistence").load()
+				end,
+				desc = "Restore Session",
+			},
+			{
+				"<leader>ql",
+				function()
+					require("persistence").load({
+						last = true,
+					})
+				end,
+				desc = "Restore Last Session",
+			},
+			{
+				"<leader>qd",
+				function()
+					require("persistence").stop()
+				end,
+				desc = "Don't Save Current Session",
+			},
+		},
+
 		opts = {
 			dir = vim.fn.stdpath("state") .. "/sessions/",
 			need = 1,

@@ -59,6 +59,12 @@ vim.opt.smartindent = true
 -- Preserve indentation when a line wraps visually
 vim.opt.breakindent = true
 
+-- Joining lines inserts one space, not two after a sentence end
+vim.opt.joinspaces = false
+
+-- smartindent stays as the fallback. Treesitter-based indentation (indentexpr)
+-- is not configured; nvim-treesitter's indent module is not enabled here.
+
 -- ============================================================================
 -- Search
 -- ============================================================================
@@ -107,6 +113,15 @@ vim.opt.writebackup = false
 
 -- Ask what to do when trying to quit/change buffers with unsaved changes
 vim.opt.confirm = true
+
+-- Ignore these paths in core file globs and tab completion. Snacks.picker has
+-- its own exclude list; this one covers Neovim builtins (:h wildignore).
+vim.opt.wildignore:append({ "*/node_modules/*", "*/dist/*", "*/build/*", "*/coverage/*", "*.min.js" })
+
+-- macOS only, uncomment on that machine: its default filesystem is case-insensitive,
+-- and case-insensitive globbing is wrong on Linux ext4/btrfs. Keep it out of the
+-- shared file so one repo works correctly on both operating systems.
+-- vim.opt.fileignorecase = true
 
 -- ============================================================================
 -- Clipboard

@@ -16,10 +16,23 @@ return {
 
 				lua = { "stylua" },
 
+				sh = { "shfmt" },
+
+				markdown = { "prettierd" },
+				yaml = { "prettier" },
+
 				c = { "clang_format" },
 				cpp = { "clang_format" },
 
 				python = { "ruff_format" },
+			},
+
+			-- Save formatting goes through conform, not a hand-rolled BufWritePre
+			-- autocmd. after_save is asynchronous: the file is written first, then
+			-- formatted, so large files do not block the save.
+			format_after_save = {
+				timeout_ms = 1000,
+				lsp_fallback = true,
 			},
 		},
 
@@ -28,7 +41,7 @@ return {
 
 			conform.setup(opts)
 
-			-- Manual formatting
+			-- Manual formatting on demand
 			vim.keymap.set("n", "<leader>cf", function()
 				conform.format({
 					async = true,
@@ -36,17 +49,6 @@ return {
 				})
 			end, {
 				desc = "Format",
-			})
-
-			-- Format before saving
-			vim.api.nvim_create_autocmd("BufWritePre", {
-				callback = function(args)
-					conform.format({
-						bufnr = args.buf,
-						timeout_ms = 1000,
-						lsp_fallback = true,
-					})
-				end,
 			})
 		end,
 	},
@@ -92,13 +94,8 @@ return {
 		},
 	},
 
-	-- Comments
-	{
-		"echasnovski/mini.comment",
-		version = "*",
-
-		opts = {},
-	},
+	-- Comments: native Neovim commenting commands are used (gcm/gcc/gco/gcu).
+	-- mini.comment mapped gc/gcc to its own Lua implementation over core's.
 
 	-- to-do comments
 	{
@@ -168,7 +165,9 @@ return {
 		},
 
 		config = function()
-			-- Folding settings
+			-- Folding settings. foldmethod is set explicitly so the provider
+			-- choice below is intentional, not inherited from the default "manual".
+			vim.o.foldmethod = "indent"
 			vim.o.foldcolumn = "1"
 			vim.o.foldlevel = 99
 			vim.o.foldlevelstart = 99

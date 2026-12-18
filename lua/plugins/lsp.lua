@@ -1,3 +1,13 @@
+-- Servers that implement workspace file rename get the capability below.
+local file_rename_capabilities = {
+	workspace = {
+		fileOperations = {
+			didRename = true,
+			willRename = true,
+		},
+	},
+}
+
 return {
 	{
 		"mason-org/mason.nvim",
@@ -13,11 +23,12 @@ return {
 			"mason-org/mason.nvim",
 		},
 		opts = {
+			-- One eslint provider only: eslint-lsp (npm) is kept, eslint_d removed.
+			-- shfmt is the only new Mason package (verified installable here).
 			ensure_installed = {
 				"typescript-language-server",
 				"tailwindcss-language-server",
 				"eslint-lsp",
-				"eslint_d",
 				"prettierd",
 				"css-lsp",
 				"json-lsp",
@@ -25,6 +36,7 @@ return {
 				"stylua",
 				"harper-ls",
 				"yaml-language-server",
+				"shfmt",
 				"gopls",
 				"clangd",
 				"clang-format",
@@ -45,17 +57,7 @@ return {
 		},
 
 		opts = {
-			diagnostics = {
-				underline = true,
-				update_in_insert = false,
-				virtual_text = {
-					spacing = 4,
-					source = "if_many",
-					prefix = "●",
-				},
-				severity_sort = true,
-			},
-
+			-- Diagnostics are configured once in lua/config/diagnostics.lua.
 			inlay_hints = {
 				enabled = false,
 			},
@@ -66,15 +68,8 @@ return {
 
 			servers = {
 				["*"] = {
-					capabilities = {
-						workspace = {
-							fileOperations = {
-								didRename = true,
-								willRename = true,
-							},
-						},
-					},
-
+					-- No capabilities here: this block is merged into every server,
+					-- which would advertise rename support servers may not implement.
 					keys = {
 						{
 							"gd",
@@ -130,6 +125,7 @@ return {
 				},
 
 				ts_ls = {
+					capabilities = file_rename_capabilities,
 					settings = {
 						javascript = {
 							inlayHints = {
@@ -282,6 +278,7 @@ return {
 				yamlls = {},
 
 				gopls = {
+					capabilities = file_rename_capabilities,
 					settings = {
 						gopls = {
 							gofumpt = true,
@@ -297,6 +294,7 @@ return {
 				},
 
 				clangd = {
+					capabilities = file_rename_capabilities,
 					cmd = {
 						"clangd",
 						"--background-index",
@@ -306,6 +304,7 @@ return {
 				},
 
 				pyright = {
+					capabilities = file_rename_capabilities,
 					settings = {
 						python = {
 							analysis = {
@@ -321,8 +320,6 @@ return {
 		},
 
 		config = function(_, opts)
-			vim.diagnostic.config(opts.diagnostics)
-
 			for server_name, server_opts in pairs(opts.servers) do
 				local config = vim.deepcopy(server_opts)
 				config.keys = nil
@@ -330,6 +327,8 @@ return {
 			end
 
 			vim.api.nvim_create_autocmd("LspAttach", {
+				group = "lsp_keymaps",
+				desc = "Apply configured LSP keymaps to the buffer",
 				callback = function(event)
 					local client = vim.lsp.get_client_by_id(event.data.client_id)
 
