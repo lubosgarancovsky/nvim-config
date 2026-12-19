@@ -1,4 +1,4 @@
-local cfg = require("config.settings").load()
+local llama = require("utils.llama")
 
 local default_sources = {
 	"lsp",
@@ -14,7 +14,7 @@ local providers = {
 	},
 }
 
-if cfg.ai.enabled then
+if llama.available and llama.model ~= nil then
 	table.insert(default_sources, "minuet")
 
 	providers.minuet = {

@@ -327,7 +327,9 @@ return {
 			end
 
 			vim.api.nvim_create_autocmd("LspAttach", {
-				group = "lsp_keymaps",
+				group = vim.api.nvim_create_augroup("lsp_keymaps", {
+					clear = true,
+				}),
 				desc = "Apply configured LSP keymaps to the buffer",
 				callback = function(event)
 					local client = vim.lsp.get_client_by_id(event.data.client_id)

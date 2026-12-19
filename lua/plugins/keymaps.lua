@@ -54,10 +54,6 @@ return {
 					group = "Windows",
 				},
 				{
-					"<leader>d",
-					group = "Database",
-				},
-				{
 					"<leader>a",
 					group = "AI",
 				},

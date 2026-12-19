@@ -1,290 +1,307 @@
 # Neovim config
 
-A standalone Lua configuration using lazy.nvim, Mason, native Neovim LSP,
-Blink/LuaSnip, Tree-sitter, Snacks, Git tools, database queries and optional AI.
-The leader key is **Space**.
+Personal Neovim configuration: lazy.nvim, Mason, native LSP, Blink completion,
+Tree-sitter, Snacks UI, Git tools and optional local AI completion.
+
+**Leader key: `Space`.** Press `Space` and wait to see keymap hints (which-key).
 
 ## Requirements
 
-- **Neovim 0.12+** and **tree-sitter-cli 0.26.1+** for the pinned Tree-sitter
-  `main` branch. Check `nvim --version` and `tree-sitter --version`; distro
-  packages can lag behind. Install a newer upstream release if necessary.
-- Git, curl, tar, unzip, a C/C++ compiler and make.
-- A current supported Node.js LTS release with npm for JavaScript-based Mason
-  tools, plus Python 3 and Go for their respective language tools/workflows.
-- `rg` (ripgrep) and `fd` for search; LazyGit for the Git terminal UI.
-- A Nerd Font for icons and a working system clipboard provider.
-- `gh` plus `gh auth login` for GitHub issues; `ec` for conflict resolution.
-- `colorscript` for the dashboard decoration (installation below).
+| Tool                    | Why                                                                   |
+| ----------------------- | --------------------------------------------------------------------- |
+| Neovim 0.12+            | Distro packages can lag; install Neovim with mise (below).            |
+| tree-sitter-cli 0.26.1+ | Compiles Tree-sitter parsers.                                         |
+| git, curl, tar, unzip   | Plugin bootstrap, Mason downloads, AI health check.                   |
+| C compiler + make       | Builds Tree-sitter parsers.                                           |
+| Node.js + npm           | Mason installs JS-based servers (ts_ls, ESLint, Tailwind, prettierd). |
+| Go                      | Go projects, neotest-golang.                                          |
+| Python 3                | Python projects, neotest-python, ruff.                                |
+| ripgrep (`rg`)          | Grep-based pickers. Required.                                         |
+| fd                      | Optional picker source.                                               |
+| lazygit                 | `<leader>gg`.                                                         |
+| gh                      | GitHub issue pickers (`<leader>gi`, needs `gh auth login`).           |
+| ec                      | Conflict resolver (`<leader>gc`).                                     |
+| Nerd Font               | Icons. Without it, the UI shows placeholder glyphs.                   |
+| Clipboard provider      | `wl-clipboard` (Wayland) or `xclip` (X11). macOS has one built in.    |
 
-Mason installs configured language servers and formatters; it does not install
-all system dependencies or project test runners. Keep project dependencies such
-as TypeScript, ESLint, Tailwind, Vitest/Jest, pytest and CMake/CTest in the projects
-that need them. There is no DAP debugger configured.
+Language servers and formatters are installed automatically by Mason on first
+launch. Project test runners (Vitest, Jest, pytest, CTest) belong to your
+projects, not to this config. There is no DAP debugger.
 
-### macOS (Homebrew)
+## Install
 
-```sh
-xcode-select --install  # If Command Line Tools are not installed already
-brew install neovim git curl tree-sitter-cli lazygit gh ripgrep fd node go python make
-```
+Assumes **mise** is installed (`curl https://mise.run | sh` if not).
 
-Neovim uses the built-in macOS clipboard tools. Install `colorscript` using the
-shared instructions below.
+### 1. System packages
 
-Optional database clients:
-
-```sh
-brew install libpq sqlite mysql-client mongosh
-```
-
-Homebrew's `libpq` and `mysql-client` are keg-only: add their `bin` directories to
-your shell's PATH if you use them, for example:
+macOS — Xcode Command Line Tools provide git, clang and make:
 
 ```sh
-export PATH="$(brew --prefix libpq)/bin:$(brew --prefix mysql-client)/bin:$PATH"
+xcode-select --install
 ```
 
-### Arch Linux
+Fedora:
 
 ```sh
-sudo pacman -Syu neovim git gcc make curl tar unzip tree-sitter-cli lazygit github-cli ripgrep fd nodejs npm go python
-# Wayland clipboard; use xclip instead for X11:
-sudo pacman -S wl-clipboard
+sudo dnf install git gcc gcc-c++ make curl tar unzip wl-clipboard
 ```
 
-With an AUR helper, optional dashboard/MongoDB packages are:
+Use `xclip` instead of `wl-clipboard` on X11.
+
+### 2. Tools via mise
 
 ```sh
-yay -S shell-color-scripts mongosh-bin
+mise use -g aqua:neovim/neovim tree-sitter ripgrep fd lazygit gh node go python
 ```
 
-Alternatively install `colorscript` from source below. Install only the database
-clients you need:
+The `ec` conflict resolver is not on the default mise backends. Add it to
+`~/.config/mise/config.toml`:
+
+```toml
+"github:chojs23/ec" = { version = "latest", bin = "ec" }
+```
+
+then run `mise install`. On macOS, `brew install ec` also works.
+
+### 3. Nerd Font
+
+Install a Nerd Font (JetBrainsMono, MesloLGS, ...) from
+[nerdfonts.com](https://www.nerdfonts.com/font-downloads) and set it as your
+terminal font.
+
+### 4. First launch
 
 ```sh
-sudo pacman -S postgresql-libs sqlite mariadb-clients
+git clone https://github.com/lubosgarancovsky/nvim-config.git ~/.config/nvim
+nvim
 ```
 
-### Fedora
+lazy.nvim, Mason and Tree-sitter install themselves on first run. Wait for it
+and check `:Lazy`, `:Mason` and `:messages`. Parser installation is
+asynchronous; reopen a file if highlighting did not start.
+
+Optional:
 
 ```sh
-sudo dnf install neovim git gcc gcc-c++ make curl tar unzip tree-sitter-cli gh ripgrep fd-find nodejs npm golang python3 python3-pip
-# Wayland clipboard; use xclip instead for X11:
-sudo dnf install wl-clipboard
+gh auth login                      # GitHub issue pickers
+export LLAMA_API_KEY=***          # enables AI completion (see below)
 ```
 
-LazyGit's upstream Fedora instructions use the following **third-party COPR**:
+## Configuration you should know about
 
-```sh
-sudo dnf copr enable dejan/lazygit
-sudo dnf install lazygit
-```
+There is no local override file. Machine-specific values live in these files:
 
-See [LazyGit installation](https://github.com/jesseduffield/lazygit#installation)
-if your Fedora release needs a different installation method. Install
-`colorscript` from source below.
+| File                     | What to edit                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `lua/plugins/snacks.lua` | `excluded` / `included` control which files the picker and explorer show. `header` is the dashboard ASCII art. |
+| `lua/utils/llama.lua`    | AI setup: `M.server` (llama.cpp URL) and `M.default_model`.                                                    |
+| `lua/plugins/lsp.lua`    | `ensure_installed` lists every LSP server and formatter Mason installs; per-server settings below it.          |
+| `lua/plugins/code.lua`   | `formatters_by_ft` maps filetypes to formatters.                                                               |
+| `lua/config/options.lua` | Editor options.                                                                                                |
+| `lua/config/keymaps.lua` | Global keymaps.                                                                                                |
 
-Optional database clients:
+Note: `included` in `snacks.lua` makes gitignored files such as `.env`
+searchable. Remove entries you do not want in search results.
 
-```sh
-sudo dnf install postgresql sqlite mariadb
-```
+## AI completion (llama.cpp)
 
-For MongoDB, install `mongosh` using the
-[official MongoDB Shell instructions](https://www.mongodb.com/docs/mongodb-shell/install/).
-A local database server is not required when connecting to an existing server.
+AI is automatic, with no configuration file to enable. At startup the config
+queries `<server>/v1/models` with curl (1 s timeout). If the server answers,
+minuet-ai.nvim enables itself and offers ghost-text completion. If it does
+not, Neovim starts normally with no AI.
 
-### Dashboard colorscript (macOS/Fedora, or Arch without AUR)
+- Server URL and model: `M.server` and `M.default_model` in `lua/utils/llama.lua`.
+- Auth: `LLAMA_API_KEY` environment variable, sent as a Bearer token. The value
+  must match your llama.cpp server configuration.
+- The model must support fill-in-the-middle completion via `/v1/completions`
+  with the `<|fim_prefix|>` / `<|fim_suffix|>` / `<|fim_middle|>` template
+  (the default llama.cpp server template). The prompt also embeds the current
+  filename and filetype as a comment header.
+- Keys: `<A-A>` accept, `<A-a>` accept line, `<A-z>` accept all lines,
+  `<A-]>` / `<A-[>` next / previous suggestion, `<A-e>` dismiss. Your terminal
+  must transmit Alt combinations.
+- Completion requests send the surrounding buffer content to the server over
+  plain HTTP. Do not use this on untrusted networks.
 
-```sh
-git clone https://gitlab.com/dwt1/shell-color-scripts.git
-(
-  cd shell-color-scripts
-  sudo make install
-  sudo chmod +x /usr/local/bin/colorscript
-)
-colorscript -e square
-```
+## Plugins
 
-### Easy-conflict and GitHub authentication (all platforms)
+| Plugin                                              | What it does                                                                     |
+| --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| lazy.nvim                                           | Plugin manager. Bootstraps itself on first launch.                               |
+| catppuccin, tokyodark, cendre                       | Color schemes. Default: catppuccin mocha.                                        |
+| themery.nvim                                        | Theme picker with live preview (`<leader>ut`).                                   |
+| snacks.nvim                                         | Dashboard, file explorer, fuzzy picker, terminal, LazyGit integration.           |
+| which-key.nvim                                      | Shows keymap hints after pressing the leader key.                                |
+| lualine.nvim                                        | Global statusline.                                                               |
+| bufferline.nvim                                     | Buffer tabs.                                                                     |
+| noice.nvim                                          | Modern UI for messages, the command line and notifications.                      |
+| nvim-web-devicons                                   | File icons.                                                                      |
+| nvim-treesitter (+ context)                         | Syntax highlighting, folding, and a sticky scope header.                         |
+| blink.cmp                                           | Completion engine with ghost text. `Tab` / `S-Tab` navigate and accept.          |
+| LuaSnip + friendly-snippets                         | Snippet engine and community snippet collections.                                |
+| minuet-ai.nvim                                      | Local AI completion via llama.cpp. Enables itself when the server is reachable.  |
+| mason.nvim + mason-lspconfig + mason-tool-installer | Auto-installs the LSP servers and formatters listed in `lua/plugins/lsp.lua`.    |
+| nvim-lspconfig                                      | LSP server configurations.                                                       |
+| conform.nvim                                        | Formatting on save and on `<leader>cf`.                                          |
+| trouble.nvim                                        | Diagnostics list.                                                                |
+| todo-comments.nvim                                  | Highlights and lists TODO comments.                                              |
+| grug-far.nvim                                       | Search and replace across files.                                                 |
+| aerial.nvim                                         | Symbol outline sidebar.                                                          |
+| render-markdown.nvim                                | Renders Markdown in place.                                                       |
+| nvim-colorizer.lua                                  | Inline color value previews.                                                     |
+| rainbow-delimiters.nvim                             | Colored brackets.                                                                |
+| nvim-autopairs                                      | Auto-close brackets and quotes.                                                  |
+| nvim-ts-autotag                                     | Auto-close and rename HTML/JSX tags.                                             |
+| nvim-ufo                                            | Tree-sitter based folding.                                                       |
+| flash.nvim                                          | Jump to any visible position with two keys.                                      |
+| mini.move                                           | Move lines and selections with `Alt+h/j/k/l`.                                    |
+| overseer.nvim                                       | Task runner for project commands.                                                |
+| persistence.nvim                                    | Save and restore editing sessions per directory.                                 |
+| gitsigns.nvim                                       | Git signs in the gutter; stage, reset, preview and blame hunks.                  |
+| diffview.nvim                                       | Diff and file history views.                                                     |
+| ec                                                  | Terminal merge-conflict resolver (`<leader>gc`). Needs the external `ec` binary. |
+| neotest + adapters                                  | Run Vitest, Jest, Python, Go and CTest tests from the editor.                    |
 
-If `ec` already works, keep your existing installation. Otherwise:
+Shared dependencies (plenary.nvim, nui.nvim, nvim-nio, promise-async,
+FixCursorHold.nvim, mini.nvim, blink.lib) are installed automatically.
 
-```sh
-go install github.com/chojs23/ec/cmd/ec@latest
-export PATH="$(go env GOPATH)/bin:$PATH"
-```
+Suggested models for AI completion:
 
-Persist that PATH entry in your shell profile. If you set a custom `GOBIN`, use
-that directory instead. Neovim must inherit the same PATH; check from inside it:
+- [mellum-4b](https://huggingface.co/JetBrains/Mellum-4b-base-gguf)
+- [Quark](https://huggingface.co/neutronai-code/Quark-12B-A2.5B-v0.7-GGUF)
 
-```vim
-:echo executable('ec')
-:echo executable('gh')
-```
+## Keymaps
 
-Both should return `1`. The optional Git mergetool integration is:
+`<leader>` is `Space`. LSP keys work in any buffer with an attached server.
 
-```sh
-git config --global merge.tool ec
-git config --global mergetool.ec.cmd 'ec "$BASE" "$LOCAL" "$REMOTE" "$MERGED"'
-git config --global mergetool.ec.trustExitCode true
-gh auth login
-```
+### Navigation and motion
 
-## First launch and updates
+| Key                              | Action                                                    |
+| -------------------------------- | --------------------------------------------------------- |
+| `s` / `S`                        | Flash jump / Tree-sitter jump                             |
+| `<C-Space>`                      | Incremental Tree-sitter selection                         |
+| `<C-h/j/k/l>`                    | Focus window left/down/up/right                           |
+| `<Tab>` / `<S-Tab>`, `[b` / `]b` | Cycle buffers                                             |
+| `<Esc>`                          | Clear search highlight (`<Esc>` also exits terminal mode) |
+| `Alt+h/j/k/l`                    | Move line or selection                                    |
+| `zR` / `zM`                      | Open / close all folds                                    |
 
-Open `nvim` and allow lazy.nvim, Mason and Tree-sitter installations to complete.
-Use `:Lazy`, `:Mason` and `:messages` to inspect progress/errors. Parser installation
-is asynchronous; reopen a file after the first installation finishes if its
-Tree-sitter highlighting has not started yet.
+### Find and search
 
-- `:Lazy restore` restores plugin commits from `lazy-lock.json`.
-- `:Lazy update` updates plugins and the lockfile; review and commit the lockfile.
-- `:TSUpdate` updates installed parsers after a Tree-sitter upgrade.
-- `:checkhealth vim.lsp mason mason-lspconfig nvim-treesitter snacks blink.cmp`
-  checks the main integrations. Disabled optional features can produce warnings.
-- `:ConformInfo` shows formatter availability. Blink deliberately uses Lua fuzzy
-  matching; its missing native fuzzy-library warning is not an error here.
+| Key                         | Action                        |
+| --------------------------- | ----------------------------- |
+| `<leader>ff`                | Find files                    |
+| `<leader>fg`                | Grep text                     |
+| `<leader>fb` / `<leader>fr` | Find buffers / recent files   |
+| `<leader>fp`                | Find projects                 |
+| `<leader>fh`                | Find help                     |
+| `<leader>fk` / `<leader>fc` | Find keymaps / commands       |
+| `<leader>fd`                | Find diagnostics              |
+| `<leader>ft`                | Find TODO comments            |
+| `<leader>sw`                | Grep word under cursor        |
+| `<leader>ss`                | Search current buffer lines   |
+| `<leader>sr`                | Search and replace (grug-far) |
 
-## Local configuration
+### Buffers and windows
 
-Create `~/.config/nvim/lua/config/local.lua`, returning a table. It is ignored by
-Git and overrides defaults in `lua/config/settings.lua`. AI is disabled by default;
-database connections are empty by default.
+| Key                         | Action                                   |
+| --------------------------- | ---------------------------------------- |
+| `<leader>bb`                | Pick buffer                              |
+| `<leader>bd` / `<leader>bo` | Delete buffer / other buffers            |
+| `<leader>e`                 | File explorer                            |
+| `<leader>wv` / `<leader>wh` | Split vertical / horizontal              |
+| `<leader>wd` / `<leader>wo` | Close window / keep only this one        |
+| `<leader>w=`                | Equalize windows                         |
+| `<leader>w>` `<` `+` `-`    | Resize window (also `Alt+.` `,` `=` `-`) |
 
-```lua
-return {
-  ui = {
-    transparent = false,
-  },
-  ai = {
-    enabled = false,
-    chat_model = "your-server-chat-model-id",
-    completion_model = "your-server-fim-model-id",
-  },
-  db = {
-    connections = {
-      {
-        name = "postgres",
-        url = "postgresql://USERNAME:PASSWORD@HOST:5432/DBNAME",
-      },
-    },
-  },
-}
-```
+### LSP and code
 
-Do not commit database credentials or paste credential-bearing connection strings
-into reports. Use a read-only account for exploration where possible.
-
-### AI: llama.cpp, not Ollama
-
-`lua/plugins/ai.lua` currently points both integrations at
-`http://192.168.1.3:9931`. Change the chat base URL and completion endpoint there
-if your server runs elsewhere. The endpoints are `/v1/chat/completions` and
-`/v1/completions`; model IDs come from your local configuration. The completion
-model must support the configured `<|fim_prefix|>` / `<|fim_suffix|>` /
-`<|fim_middle|>` template. `TERM` is used as a placeholder bearer token; configure
-proper credentials if your server requires authentication.
-
-With AI enabled, Minuet can send surrounding buffer content to this HTTP service
-for any filetype. Avoid secrets and untrusted networks. CodeCompanion enables the
-`agent` tool group by default, which can read/edit files and run commands; inspect
-tool requests and use a disposable project when testing.
-
-## Feature checks and less-obvious behavior
-
-Use disposable files/repositories and a read-only or disposable database for these
-checks. `<leader>` below means Space; uppercase letters require Shift.
-
-### LSP, completion and formatting
-
-| Feature | Test |
-| --- | --- |
-| Attached servers | In a project file, run `:checkhealth vim.lsp`. The statusline shows only one client, not necessarily all attached clients. |
-| Effective settings | `:lua vim.print(vim.lsp.config.ts_ls.settings)` must contain your inlay-hint preferences; inspect `gopls.settings`, `tailwindcss.settings` and `clangd.cmd` similarly. |
-| Definitions/references | Use `gd`, `gD`, `gi`, `gr`, and `K`. Test local symbols, dependency definitions and lines containing non-ASCII characters. `gd` uses native LSP handling without dependency-path filtering. |
-| Rename/actions | `<leader>cr` renames a symbol; `<leader>ca` opens actions. Rename an imported file with the explorer and verify imports update. |
-| TypeScript imports | Test `<leader>co` (organize), `<leader>cM` (add missing), `<leader>cu` (remove unused), and `<leader>cF` (fix all supported diagnostics) against deliberate issues. |
-| Inlay hints | `<leader>uh` toggles hints; verify actual parameter/type hints, not merely the toggle state. |
-| ESLint/Tailwind | Use projects with their packages/configuration present. Check a known ESLint violation and Tailwind completion in `className`, `cva()` and `cx()`. ESLint fixing on save is not configured. |
-| Python/Go/C++ | Introduce an undefined name/type error. Check project virtualenv resolution, Go module resolution, and C++ `compile_commands.json` as applicable. |
-| Diagnostics | `<leader>cd`, `[d` / `]d`, `<leader>xx` (all), `<leader>xX` (buffer), and `<leader>fd` should show/navigate deliberate errors. Harper also checks prose/comments. |
-| Formatting | `<leader>cf` formats manually; saving formats automatically. Test both and inspect `:ConformInfo`. Go uses LSP fallback; no dedicated HTML/shell LSP is configured. |
-| Snippets | Expand a friendly snippet; in `.tsx`, expand `rfc` and check the filename-derived component name. Tab should move through snippet fields. |
-| Tree-sitter | In TSX, JSX, shell, Python, C++, SQL, YAML and Markdown, run `:InspectTree` and check structural highlighting/folding. |
+| Key                         | Action                                                 |
+| --------------------------- | ------------------------------------------------------ |
+| `gd` / `gD` / `gi` / `gr`   | Definition / declaration / implementation / references |
+| `K`                         | Hover documentation                                    |
+| `<leader>ca` / `<leader>cr` | Code action / rename                                   |
+| `<leader>cf`                | Format buffer                                          |
+| `<leader>cd`                | Line diagnostics                                       |
+| `[d` / `]d`                 | Previous / next diagnostic                             |
+| `<leader>co`                | Organize imports (TypeScript)                          |
+| `<leader>cM` / `<leader>cu` | Add missing / remove unused imports (TypeScript)       |
+| `<leader>cF`                | Fix all supported diagnostics (TypeScript)             |
+| `<leader>uh`                | Toggle inlay hints                                     |
+| `<leader>cs`                | Symbol outline (Aerial)                                |
+| `<leader>xx` / `<leader>xX` | Diagnostics list: all / current buffer                 |
 
 ### Git
 
-| Feature | Test |
-| --- | --- |
-| LazyGit | `<leader>gg`: inspect status/diff/history, quit with `q`, reopen. |
-| Hunks | Make two separated edits; navigate with `[h` / `]h`, preview with `<leader>gp`, stage with `<leader>gs`, verify with `git diff --cached`. `<leader>gS` stages the buffer. |
-| Discard changes | **Destructive:** `<leader>gr` resets a hunk; `<leader>gR` resets the buffer. Test only on throwaway edits. |
-| Blame/browser | `<leader>gb` shows blame; `<leader>gB` opens the file remotely; `<leader>go` opens the repository. Verify the remote URL. |
-| Diff/history | `<leader>gd` opens Diffview; `<leader>gD` closes it; `<leader>gh` shows file history and `<leader>gH` repository history. |
-| GitHub issues | After `gh auth login`, `<leader>gi` lists open issues; `<leader>gI` includes closed issues. |
-| Conflicts | Make a merge conflict in a disposable repo; `<leader>gc` opens your existing `ec` integration. Resolve it and confirm Git sees the resolution. |
+| Key                         | Action                             |
+| --------------------------- | ---------------------------------- |
+| `<leader>gg`                | LazyGit                            |
+| `<leader>gi` / `<leader>gI` | GitHub issues: open / all          |
+| `<leader>go` / `<leader>gB` | Open repository / file in Git host |
+| `<leader>gb`                | Blame line                         |
+| `<leader>gd` / `<leader>gD` | Open / close diff view             |
+| `<leader>gh` / `<leader>gH` | File history / repository history  |
+| `[h` / `]h`                 | Previous / next hunk               |
+| `<leader>gp`                | Preview hunk                       |
+| `<leader>gs` / `<leader>gr` | Stage / reset hunk                 |
+| `<leader>gS` / `<leader>gR` | Stage / reset buffer               |
+| `<leader>gc`                | Resolve merge conflict (ec)        |
 
-### Databases
+### Tests and tasks
 
-1. Configure a connection or use `:DBUIAddConnection`; `<leader>db` opens DBUI.
-2. Open a query buffer and enter `SELECT 1 AS n;`.
-3. **Saving does not execute it.** Execute explicitly with `<leader>S` and expect
-   one row with `n = 1`. Visual selection plus `<leader>S` executes only that selection.
-4. Change it to `SELECT 2 AS n;` and save; the result must not change until you
-   execute again. Opening a table helper also requires explicit execution.
-5. Complete a table name after `FROM` and a column after a table alias. SQL,
-   MySQL and PL/SQL use the Dadbod Blink provider; buffer-word completion alone
-   is not proof of a working database connection.
-6. `<leader>dq` shows last-query information; `<leader>df` finds the query buffer;
-   `<leader>dr` renames it. `<leader>W` saves a query for reuse under DBUI's saved
-   queries. Reopen it to verify persistence.
+| Key                                        | Action                              |
+| ------------------------------------------ | ----------------------------------- |
+| `<leader>tt` / `<leader>tf` / `<leader>ta` | Run nearest / file / all tests      |
+| `<leader>ts` / `<leader>to` / `<leader>tS` | Test summary / output / stop        |
+| `<leader>rr` / `<leader>rt` / `<leader>ra` | Run task / task list / quick action |
 
-Queries are stored under Neovim's data directory in `db_ui`. Install the command-line
-client for each database you connect to (`psql`, `mysql`, `sqlite3`, `mongosh`, etc.).
+### UI, sessions, terminal
 
-### Tests, tasks and AI
+| Key                                        | Action                                               |
+| ------------------------------------------ | ---------------------------------------------------- |
+| `<leader>ut`                               | Theme picker                                         |
+| `<leader>uc`                               | Toggle colorizer                                     |
+| `<leader>qs` / `<leader>ql` / `<leader>qd` | Restore session / last session / do not save current |
+| `<C-/>`                                    | Toggle terminal                                      |
 
-| Feature | Test |
-| --- | --- |
-| Neotest | In a known test file, `<leader>ts` must list tests. Run nearest/file/all with `<leader>tt/tf/ta`. Include a deliberate failure and inspect `<leader>to`; stop a slow test with `<leader>tS`. Repeat per framework: Vitest, Jest, Python, Go, CTest. |
-| Tasks | `<leader>rr` discovers project tasks; run one, inspect `<leader>rt`, and use `<leader>ra` for actions. Test successful and failing tasks. Overseer uses its built-in terminal job strategy, not ToggleTerm. |
-| AI chat/actions | `<leader>ac` toggles chat, `<leader>aa` opens actions, and visual `<leader>ae` adds a selection. Verify a harmless prompt and an actual tool invocation in a disposable project. |
-| AI completion | Type harmless code and test Alt+Shift+A (accept), Alt+a (line), Alt+z (N lines), Alt+] / Alt+[ (next/previous), Alt+e (dismiss). Your terminal must transmit these keys. |
+### AI completion
 
-### Other editor features
+| Key                         | Action                               |
+| --------------------------- | ------------------------------------ |
+| `<A-A>` / `<A-a>` / `<A-z>` | Accept suggestion / line / all lines |
+| `<A-]>` / `<A-[>`           | Next / previous suggestion           |
+| `<A-e>`                     | Dismiss                              |
 
-| Feature | Test |
-| --- | --- |
-| Explorer/search | `<leader>e` opens the explorer. Create/rename/delete throwaway files. `<leader>ff/fg` find files/text; `<leader>sw/ss` search the current word/buffer. File search includes hidden/ignored files except configured exclusions, potentially including `.env`. |
-| Other pickers | `<leader>fb/fr/fp/fh/fk/fc` select buffers/recent files/projects/help/keymaps/commands; `<leader>fs` finds symbols and `<leader>ft` finds TODO comments. |
-| Search/replace | `<leader>sr`: replace a unique token in two disposable files and inspect the diff. |
-| Outline/folds | `<leader>cs` opens Aerial. Test `zM/zR/zm/zr` on nested code. |
-| Editing helpers | Test `gcc` / visual `gc`, paired brackets/quotes, JSX closing-tag insertion/renaming, Alt+h/j/k/l movement, Flash `s/S`, and Ctrl+Space structural selection. |
-| UI | `<leader>uc` toggles hex-color previews; `<leader>ut` previews/selects themes. Check Markdown rendering, bracket colors and sticky scope headers. |
-| Terminal | Ctrl+/ opens/toggles a terminal. Run a command, use Escape to leave terminal mode, and reopen it. |
-| Sessions | Open files/splits, quit and restart in the same project; `:lua require('persistence').load()` restores the saved session. No restore keymap is configured. |
-| Desktop integration | Yank/paste between Neovim and another application in both directions. Modify a file externally and check reload behavior; test cursor and undo restoration after restarting. |
-| Dashboard/notifications | Start without a file inside and outside a Git repo; inspect dashboard sections. Run `:lua vim.notify('test')`. |
+## Supported languages
 
-`exrc` is enabled: only trust project-local `.nvim.lua` files whose code you have
-reviewed. Swapfiles and backups are disabled; persistent undo does **not** recover
-all unsaved edits after a crash.
+| Language                            | LSP                            | Formatter    | Tests             |
+| ----------------------------------- | ------------------------------ | ------------ | ----------------- |
+| TypeScript / JavaScript / TSX / JSX | ts_ls, eslint-lsp, tailwindcss | prettierd    | Vitest, Jest      |
+| Lua                                 | lua-language-server            | stylua       | —                 |
+| Python                              | pyright, ruff                  | ruff         | pytest            |
+| Go                                  | gopls (gofumpt)                | via gopls    | go test           |
+| C / C++                             | clangd                         | clang-format | CTest             |
+| CSS / SCSS                          | css-lsp                        | prettierd    | —                 |
+| JSON                                | json-lsp                       | prettierd    | —                 |
+| YAML                                | yaml-language-server           | prettier\*   | —                 |
+| Markdown                            | harper-ls (prose)              | prettierd    | —                 |
+| HTML                                | tailwindcss                    | prettierd    | —                 |
+| Bash                                | —                              | shfmt        | —                 |
+| SQL, Dockerfile, Make, TOML, regex  | —                              | —            | highlighting only |
 
-## Automated smoke test
+\* Mason installs `prettierd`, not `prettier`. YAML formatting falls back to
+the YAML language server. Install `prettier` yourself (`npm i -g prettier`) if
+you want the dedicated formatter.
 
-After installing plugins/tools, run from this configuration directory:
+### Add another language
 
-```sh
-nvim --headless -u NONE -n -i NONE -l tests/smoke.lua
-```
+1. **Parser:** add the language to `parsers` in `lua/plugins/treesitter.lua`.
+2. **LSP:** add the Mason package to `ensure_installed` in `lua/plugins/lsp.lua`,
+   and add server settings under `servers` if needed.
+3. **Formatter:** add a filetype mapping to `formatters_by_ft` in
+   `lua/plugins/code.lua`.
+4. **Optional:** add a neotest adapter in `lua/plugins/neotest.lua`.
 
-This uses the installed plugins but replaces personal local settings for the test.
-It checks effective LSP settings, TypeScript attachment/diagnostics and mappings,
-Tree-sitter highlighting, friendly snippets, the SQL completion provider and SQL
-execution safeguards, AI tool configuration, formatting and a harmless task.
-First-run parser downloads may take up to two minutes. It does not connect to a
-database, send AI prompts or modify an existing project. Run the interactive
-checks above for authenticated services, terminal behavior and project test suites.
+Example, Rust: add `"rust"` to the parser list, add `rust-analyzer` to
+`ensure_installed`, and map `rust = { "rustfmt" }` in `formatters_by_ft`.
+

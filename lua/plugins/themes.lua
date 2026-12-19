@@ -1,5 +1,3 @@
-local cfg = require("config.settings").load()
-
 return {
 	-- Themes
 	{
@@ -9,7 +7,7 @@ return {
 		lazy = false,
 		opts = {
 			flavour = "mocha",
-			transparent_background = cfg.ui.transparent,
+			transparent_background = false,
 		},
 
 		config = function(_, opts)
@@ -22,7 +20,7 @@ return {
 		lazy = true,
 		opts = {
 			background = "dark",
-			transparent = cfg.ui.transparent,
+			transparent = false,
 			dim_inactive = false,
 			italic_virtual_text = false,
 			italic_comments = true,
@@ -32,7 +30,7 @@ return {
 	{
 		"tiagovla/tokyodark.nvim",
 		opts = {
-			transparent_background = cfg.ui.transparent,
+			transparent_background = false,
 		},
 	},
 
