@@ -47,6 +47,11 @@ local header = [[
 ░░░░░    ░░░░░  ░░░░░░   ░░░░░░     ░░░░░    ░░░░░ ░░░░░ ░░░ ░░░░░
 ]]
 
+-- Snacks centers each row separately. Restore the artwork's padding after trimming.
+header = header:gsub("[^\n]+", function(row)
+	return row .. string.rep(" ", 67 - vim.fn.strdisplaywidth(row))
+end)
+
 local function picker(key, source, desc, opts)
 	return {
 		"<leader>" .. key,
