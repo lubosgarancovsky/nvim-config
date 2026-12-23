@@ -21,7 +21,7 @@ return {
 			},
 
 			notify = {
-				enabled = true,
+				enabled = false,
 			},
 
 			lsp = {
@@ -32,7 +32,6 @@ return {
 				override = {
 					["vim.lsp.util.convert_input_to_markdown_lines"] = true,
 					["vim.lsp.util.stylize_markdown"] = true,
-					["cmp.entry.get_documentation"] = true,
 				},
 			},
 
@@ -42,13 +41,6 @@ return {
 				long_message_to_split = true,
 				inc_rename = false,
 				lsp_doc_border = true,
-			},
-
-			views = {
-				notify = {
-					backend = "notify",
-					fallback = "mini",
-				},
 			},
 		},
 	},
@@ -89,21 +81,7 @@ return {
 
 				lualine_x = {
 					{
-						function()
-							local msg = "No Active Lsp"
-							local buf_ft = vim.api.nvim_get_option_value("filetype", { buf = 0 })
-							local clients = vim.lsp.get_clients({ bufnr = 0 })
-							if next(clients) == nil then
-								return msg
-							end
-							for _, client in ipairs(clients) do
-								local filetypes = client.config.filetypes
-								if filetypes and vim.fn.index(filetypes, buf_ft) ~= -1 then
-									return client.name
-								end
-							end
-							return msg
-						end,
+						"lsp_status",
 						icon = " LSP:",
 						color = { fg = "#ffffff", gui = "bold" },
 					},
@@ -161,9 +139,10 @@ return {
 	-- Markdown
 	{
 		"MeanderingProgrammer/render-markdown.nvim",
+		ft = "markdown",
 		dependencies = {
 			"nvim-treesitter/nvim-treesitter",
-			"nvim-mini/mini.nvim",
+			"nvim-tree/nvim-web-devicons",
 		},
 		opts = {},
 	},
@@ -250,22 +229,23 @@ return {
 		},
 	},
 
-	-- Movement
 	{
-		"echasnovski/mini.move",
-		version = false,
-		opts = {
-			mappings = {
-				left = "<M-h>",
-				right = "<M-l>",
-				down = "<M-j>",
-				up = "<M-k>",
-				line_left = "<M-h>",
-				line_right = "<M-l>",
-				line_down = "<M-j>",
-				line_up = "<M-k>",
-			},
-		},
+		"nvim-mini/mini.nvim",
+		config = function()
+			require("mini.move").setup()
+			require("mini.ai").setup()
+			-- Leave s and S to Flash.
+			require("mini.surround").setup({
+				mappings = {
+					add = "gsa",
+					delete = "gsd",
+					replace = "gsr",
+					find = "gsf",
+					find_left = "gsF",
+					highlight = "gsh",
+				},
+			})
+		end,
 	},
 
 	-- Vim motion improvements

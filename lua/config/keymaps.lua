@@ -74,13 +74,8 @@ vim.keymap.set("n", "<C-k>", "<C-w>k", { desc = "Move up" })
 vim.keymap.set("n", "<C-l>", "<C-w>l", { desc = "Move right" })
 
 -- Buffers
-vim.keymap.set("n", "<Tab>", "<cmd>BufferLineCycleNext<cr>", {
-	desc = "Previous buffer",
-})
-
-vim.keymap.set("n", "<S-Tab>", "<cmd>BufferLineCyclePrev<cr>", {
-	desc = "Next buffer",
-})
+vim.keymap.set("n", "<leader>bp", "<cmd>BufferLineTogglePin<cr>", { desc = "Toggle buffer pin" })
+vim.keymap.set("n", "<leader>qq", "<cmd>qa<cr>", { desc = "Quit all" })
 
 vim.keymap.set("n", "[b", "<cmd>BufferLineCyclePrev<cr>", {
 	desc = "Previous buffer",
@@ -95,13 +90,24 @@ vim.keymap.set("n", "<leader>cd", vim.diagnostic.open_float, {
 	desc = "Line diagnostics",
 })
 
-vim.keymap.set("n", "]d", vim.diagnostic.goto_next, {
-	desc = "Next diagnostic",
-})
+for key, count in pairs({ ["[e"] = -1, ["]e"] = 1 }) do
+	vim.keymap.set("n", key, function()
+		vim.diagnostic.jump({ count = count, severity = vim.diagnostic.severity.ERROR, float = true })
+	end, { desc = count == 1 and "Next error" or "Previous error" })
+end
 
-vim.keymap.set("n", "[d", vim.diagnostic.goto_prev, {
-	desc = "Previous diagnostic",
-})
+vim.keymap.set("n", "<leader>ud", function()
+	vim.diagnostic.enable(not vim.diagnostic.is_enabled())
+end, { desc = "Toggle diagnostics" })
+
+local virtual_text
+vim.keymap.set("n", "<leader>uv", function()
+	local current = vim.diagnostic.config().virtual_text
+	if current then
+		virtual_text = current
+	end
+	vim.diagnostic.config({ virtual_text = not current and (virtual_text or true) })
+end, { desc = "Toggle diagnostic virtual text" })
 
 -- Other
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<cr>", {

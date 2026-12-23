@@ -1,92 +1,41 @@
-local llama = require("utils.llama")
-
-local default_sources = {
-	"lsp",
-	"path",
-	"snippets",
-	"buffer",
-}
-
-local providers = {
-	dadbod = {
-		name = "Dadbod",
-		module = "vim_dadbod_completion.blink",
-	},
-}
-
-if llama.available and llama.model ~= nil then
-	table.insert(default_sources, "minuet")
-
-	providers.minuet = {
-		name = "minuet",
-		module = "minuet.blink",
-		async = true,
-		timeout_ms = 3000,
-		score_offset = 50,
-	}
+-- Native snippets do not support regex transforms of TM_FILENAME_BASE.
+local function expand(snippet)
+	if snippet:find("$NVIM_COMPONENT", 1, true) then
+		local parts = vim.split(vim.fn.expand("%:t:r"), "[-_%s]+", { trimempty = true })
+		for i, part in ipairs(parts) do
+			parts[i] = part:sub(1, 1):upper() .. part:sub(2)
+		end
+		local name = vim.fn.escape(table.concat(parts), "\\$}")
+		snippet = snippet:gsub("%$NVIM_COMPONENT", function()
+			return name
+		end)
+	end
+	vim.snippet.expand(snippet)
 end
 
 return {
 	{
 		"saghen/blink.cmp",
-
-		-- Pinned to a release tag, not `main`. Fact: the lockfile tracked branch
-		-- main, and blink only downloads prebuilt Rust binaries when the plugin
-		-- is on a release tag (or force_version is set).
 		version = "1.*",
-
-		dependencies = {
-			"L3MON4D3/LuaSnip",
-			"saghen/blink.lib",
-		},
-
+		dependencies = { "rafamadriz/friendly-snippets" },
 		opts = {
-			snippets = {
-				preset = "luasnip",
-			},
-
-			keymap = {
-				preset = "super-tab",
-			},
-
-			completion = {
-				ghost_text = {
-					enabled = true,
-				},
-			},
-
+			snippets = { expand = expand },
+			keymap = { preset = "super-tab" },
+			completion = { ghost_text = { enabled = false } },
 			sources = {
-				default = default_sources,
-				providers = providers,
-				per_filetype = {
-					sql = { "dadbod", "snippets", "buffer", "path" },
-					mysql = { "dadbod", "snippets", "buffer", "path" },
-					plsql = { "dadbod", "snippets", "buffer", "path" },
+				default = { "lazydev", "lsp", "path", "snippets", "buffer" },
+				providers = {
+					lazydev = {
+						name = "LazyDev",
+						module = "lazydev.integrations.blink",
+						score_offset = 100,
+						enabled = function()
+							return vim.bo.filetype == "lua"
+						end,
+					},
 				},
 			},
-
-			fuzzy = {
-				-- Rust matcher: typo resistance, unicode, better sorting. Falls back
-				-- to Lua with a warning if the prebuilt binary cannot be downloaded.
-				implementation = "prefer_rust_with_warning",
-			},
+			fuzzy = { implementation = "prefer_rust_with_warning" },
 		},
-	},
-
-	{
-		"L3MON4D3/LuaSnip",
-		version = "v2.*",
-
-		dependencies = {
-			"rafamadriz/friendly-snippets",
-		},
-
-		opts = {},
-
-		config = function(_, opts)
-			require("luasnip").setup(opts)
-			require("luasnip.loaders.from_vscode").lazy_load()
-			require("snippets")
-		end,
 	},
 }

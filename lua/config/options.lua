@@ -102,14 +102,12 @@ vim.opt.splitkeep = "screen"
 -- Store undo history between Neovim sessions
 vim.opt.undofile = true
 
--- Don't create .swp files
-vim.opt.swapfile = false
-
--- Don't create backup files
-vim.opt.backup = false
-
--- Don't create an additional backup before writing a file
-vim.opt.writebackup = false
+-- Keep native swap and temporary write backups for recovery.
+vim.opt.foldmethod = "expr"
+vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+vim.opt.foldlevel = 99
+vim.opt.foldlevelstart = 99
+vim.opt.foldcolumn = "1"
 
 -- Ask what to do when trying to quit/change buffers with unsaved changes
 vim.opt.confirm = true
@@ -158,7 +156,7 @@ vim.opt.updatetime = 250
 
 -- How long Neovim waits for the rest of a mapped key sequence
 -- Lower = more responsive, but can make complex mappings harder to use
-vim.opt.timeoutlen = 400
+vim.opt.timeoutlen = 500
 
 -- ============================================================================
 -- Mouse

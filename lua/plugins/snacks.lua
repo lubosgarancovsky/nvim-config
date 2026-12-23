@@ -1,4 +1,3 @@
--- Will not be displayed in picker
 local excluded = {
 	".git",
 	"node_modules",
@@ -9,9 +8,18 @@ local excluded = {
 	".idea",
 	".next",
 	"coverage",
+	".turbo",
+	".cache",
+	".nuxt",
+	".output",
+	".vercel",
+	".parcel-cache",
+	"__pycache__",
+	".venv",
+	".pytest_cache",
 }
 
--- Will be displayed in picker even if gitignored
+-- Explorer exceptions, not global search or LSP filters.
 local included = {
 	".zshrc",
 	".env",
@@ -29,15 +37,25 @@ local included = {
 }
 
 local header = [[
- ██████   █████                                ███                 
-░░██████ ░░███                                ░░░                  
- ░███░███ ░███   ██████   ██████  █████ █████ ████  █████████████  
- ░███░░███░███  ███░░███ ███░░███░░███ ░░███ ░░███ ░░███░░███░░███ 
- ░███ ░░██████ ░███████ ░███ ░███ ░███  ░███  ░███  ░███ ░███ ░███ 
- ░███  ░░█████ ░███░░░  ░███ ░███ ░░███ ███   ░███  ░███ ░███ ░███ 
+ ██████   █████                                ███
+░░██████ ░░███                                ░░░
+ ░███░███ ░███   ██████   ██████  █████ █████ ████  █████████████
+ ░███░░███░███  ███░░███ ███░░███░░███ ░░███ ░░███ ░░███░░███░░███
+ ░███ ░░██████ ░███████ ░███ ░███ ░███  ░███  ░███  ░███ ░███ ░███
+ ░███  ░░█████ ░███░░░  ░███ ░███ ░░███ ███   ░███  ░███ ░███ ░███
  █████  ░░█████░░██████ ░░██████   ░░█████    █████ █████░███ █████
-░░░░░    ░░░░░  ░░░░░░   ░░░░░░     ░░░░░    ░░░░░ ░░░░░ ░░░ ░░░░░ 
+░░░░░    ░░░░░  ░░░░░░   ░░░░░░     ░░░░░    ░░░░░ ░░░░░ ░░░ ░░░░░
 ]]
+
+local function picker(key, source, desc, opts)
+	return {
+		"<leader>" .. key,
+		function()
+			Snacks.picker[source](opts)
+		end,
+		desc = desc,
+	}
+end
 
 return {
 	{
@@ -45,112 +63,94 @@ return {
 		priority = 1000,
 		lazy = false,
 		opts = {
-			animate = {
-				enabled = true,
-			},
-			bigfile = {
-				enabled = true,
-			},
-			bufdelete = {
-				enabled = true,
-			},
-			explorer = {
-				enabled = true,
-			},
-			gh = {
-				enabled = true,
-			},
-			git = {
-				enabled = true,
-			},
-			gitbrowse = {
-				enabled = true,
-			},
-			indent = {
-				enabled = true,
-			},
-			input = {
-				enabled = true,
-			},
-			lazygit = {
-				enabled = true,
-			},
-			notifier = {
-				enabled = true,
-			},
-			notify = {
-				enabled = true,
-			},
+			animate = { enabled = true },
+			bigfile = { enabled = true },
+			bufdelete = { enabled = true },
+			explorer = { enabled = true },
+			gh = { enabled = true },
+			git = { enabled = true },
+			gitbrowse = { enabled = true },
+			indent = { enabled = true },
+			input = { enabled = true },
+			lazygit = { enabled = true },
+			notifier = { enabled = true },
+			notify = { enabled = true },
+			scroll = { enabled = true },
+			statuscolumn = { enabled = true },
+			terminal = { enabled = true },
 			picker = {
 				enabled = true,
 				sources = {
 					explorer = {
-						layout = {
-							layout = {
-								position = "right",
-								width = 45,
-							},
-						},
+						layout = { layout = { position = "right", width = 45 } },
 						exclude = excluded,
 						include = included,
 					},
-					files = {
-						hidden = true,
-						ignored = true,
-						exclude = excluded,
-					},
-
-					grep = {
-						exclude = excluded,
-					},
+					files = { hidden = true, ignored = false, exclude = excluded },
+					grep = { exclude = excluded },
 				},
 			},
-			scroll = {
-				enabled = true,
-			},
-			statuscolumn = {
-				enabled = true,
-			},
-			terminal = {
-				enabled = true,
-			},
-
 			dashboard = {
 				enabled = true,
 				sections = {
 					{ section = "header" },
 					{ section = "keys", gap = 1, padding = 1 },
 				},
-				preset = {
-					header = header,
-				},
+				preset = { header = header },
 			},
 		},
 		keys = {
-			{
-				"<leader>bb",
-				function()
-					Snacks.picker.buffers()
-				end,
-				desc = "Buffers",
-			},
-
+			picker("bb", "buffers", "Buffers"),
+			picker("fb", "buffers", "Find buffers"),
+			picker("ff", "files", "Find files"),
+			picker("fF", "files", "Find files including ignored", { ignored = true }),
+			picker("fz", "files", "Find Neovim config", { cwd = vim.fn.stdpath("config") }),
+			picker("fg", "grep", "Find text"),
+			picker("fh", "help", "Find help"),
+			picker("fr", "recent", "Recent files"),
+			picker("ft", "todo_comments", "Find TODOs"),
+			picker("fp", "projects", "Find projects"),
+			picker("fk", "keymaps", "Find keymaps"),
+			picker("fc", "commands", "Find commands"),
+			picker("fd", "diagnostics", "Find diagnostics"),
+			picker("f.", "resume", "Resume picker"),
+			picker("f/", "search_history", "Search history"),
+			picker("f:", "command_history", "Command history"),
+			picker("fu", "undo", "Undo history"),
+			picker("fj", "jumps", "Jump list"),
+			picker("fm", "marks", "Marks"),
+			picker("fR", "registers", "Registers"),
+			picker("fn", "notifications", "Notification history"),
+			picker("sw", "grep_word", "Search word under cursor"),
+			picker("ss", "lines", "Search current buffer"),
+			picker("xx", "diagnostics", "Workspace diagnostics"),
+			picker("xX", "diagnostics_buffer", "Buffer diagnostics"),
+			picker("gi", "gh_issue", "GitHub issues (open)"),
+			picker("gI", "gh_issue", "GitHub issues (all)", { state = "all" }),
+			picker("gl", "git_log", "Git log"),
+			picker("gL", "git_log_file", "File Git log"),
+			picker("gf", "git_files", "Git files"),
 			{
 				"<leader>bd",
 				function()
 					Snacks.bufdelete()
 				end,
-				desc = "Delete Buffer",
+				desc = "Delete buffer",
 			},
-
+			{
+				"<leader>bD",
+				function()
+					Snacks.bufdelete({ force = true })
+				end,
+				desc = "Force delete buffer",
+			},
 			{
 				"<leader>bo",
 				function()
 					Snacks.bufdelete.other()
 				end,
-				desc = "Delete Other Buffers",
+				desc = "Delete other buffers",
 			},
-
 			{
 				"<leader>e",
 				function()
@@ -158,7 +158,6 @@ return {
 				end,
 				desc = "File explorer",
 			},
-
 			{
 				"<leader>gg",
 				function()
@@ -166,117 +165,20 @@ return {
 				end,
 				desc = "LazyGit",
 			},
-
-			-- Git
-			{
-				"<leader>gi",
-				function()
-					Snacks.picker.gh_issue()
-				end,
-				desc = "GitHub Issues (open)",
-			},
-			{
-				"<leader>gI",
-				function()
-					Snacks.picker.gh_issue({ state = "all" })
-				end,
-				desc = "GitHub Issues (all)",
-			},
 			{
 				"<leader>go",
 				function()
 					Snacks.gitbrowse.open()
 				end,
-				desc = "Open Repository",
-			},
-
-			-- Picker
-			{
-				"<leader>ff",
-				function()
-					Snacks.picker.files()
-				end,
-				desc = "Find Files",
+				desc = "Open in Git host",
 			},
 			{
-				"<leader>fg",
+				"<leader>un",
 				function()
-					Snacks.picker.grep()
+					Snacks.notifier.hide()
 				end,
-				desc = "Find Text",
+				desc = "Dismiss notifications",
 			},
-			{
-				"<leader>fb",
-				function()
-					Snacks.picker.buffers()
-				end,
-				desc = "Find Buffers",
-			},
-			{
-				"<leader>fh",
-				function()
-					Snacks.picker.help()
-				end,
-				desc = "Find Help",
-			},
-			{
-				"<leader>fr",
-				function()
-					Snacks.picker.recent()
-				end,
-				desc = "Find Recent",
-			},
-			{
-				"<leader>ft",
-				function()
-					Snacks.picker.todo_comments()
-				end,
-				desc = "Find TODOs",
-			},
-			{
-				"<leader>fp",
-				function()
-					Snacks.picker.projects()
-				end,
-				desc = "Find Projects",
-			},
-			{
-				"<leader>fk",
-				function()
-					Snacks.picker.pick({ source = "keymaps" })
-				end,
-				desc = "Find Keymaps",
-			},
-			{
-				"<leader>fc",
-				function()
-					Snacks.picker.pick({ source = "commands" })
-				end,
-				desc = "Find Commands",
-			},
-			{
-				"<leader>fd",
-				function()
-					Snacks.picker.diagnostics()
-				end,
-				desc = "Find Diagnostics",
-			},
-			{
-				"<leader>sw",
-				function()
-					Snacks.picker.grep_word()
-				end,
-				desc = "Search word under cursor",
-			},
-			{
-				"<leader>ss",
-				function()
-					Snacks.picker.lines()
-				end,
-				desc = "Search current buffer",
-			},
-
-			-- Terminal
 			{
 				"<C-/>",
 				function()

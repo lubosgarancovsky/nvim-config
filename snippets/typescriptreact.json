@@ -1,0 +1,28 @@
+{
+  "React functional component": {
+    "prefix": "rfc",
+    "body": [
+      "import React, { FC } from 'react';",
+      "",
+      "type ${1:Props} = {}",
+      "",
+      "const $NVIM_COMPONENT: FC<$1> = () => {",
+      "    return <>$2</>",
+      "}",
+      "",
+      "export default $NVIM_COMPONENT;$0"
+    ]
+  },
+  "React useState": {
+    "prefix": "useState",
+    "body": "const [${1:value}, set${2:Value}] = useState<${3:string}>($4);$0"
+  },
+  "React useEffect": {
+    "prefix": "useEffect",
+    "body": ["useEffect(() => {", "  $1", "}, [$2]);$0"]
+  },
+  "React useRef": {
+    "prefix": "useRef",
+    "body": "const ${1:ref} = useRef<${2:HTMLDivElement}>(${3:null});$0"
+  }
+}

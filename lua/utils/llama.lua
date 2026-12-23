@@ -1,70 +1,50 @@
-local M = {}
+local M = {
+	server = "http://192.168.1.3:9931",
+	default_model = "mellum-4b-base.Q8_0",
+}
 
-M.server = "http://192.168.1.3:9931"
-M.default_model = "mellum-4b-base.Q8_0"
-M.available = false
-M.model = nil
-M.error = nil
-
-function M.refresh()
-	M.available = false
-	M.model = nil
-	M.error = nil
-
-	local api_key = vim.env.LLAMA_API_KEY
-
-	if not api_key or api_key == "" then
-		M.error = "API key missing"
+-- Do not block startup or activate Minuet when the server is offline.
+function M.discover(ready)
+	local key = vim.env.LLAMA_API_KEY
+	if not key or key == "" or vim.fn.executable("curl") == 0 then
 		return
 	end
-
-	local result = vim.system({
-		"curl",
-		"--silent",
-		"--show-error",
-		"--fail",
-		"--connect-timeout",
-		"1",
-		"--max-time",
-		"3",
-		"--header",
-		"Authorization: Bearer " .. api_key,
-		M.server .. "/v1/models",
-	}, { text = true }):wait()
-
-	if result.code ~= 0 then
-		M.error = result.stderr
-		return
-	end
-
-	local ok, response = pcall(vim.json.decode, result.stdout)
-
-	if not ok then
-		M.error = "Invalid JSON response"
-		return
-	end
-
-	if type(response) ~= "table" or type(response.data) ~= "table" then
-		M.error = "Invalid model response"
-		return
-	end
-
-	M.available = true
-
-	for _, model in ipairs(response.data) do
-		if model.id == M.default_model then
-			M.model = model.id
-			return
-		end
-	end
-
-	if response.data[1] then
-		M.model = response.data[1].id
-	else
-		M.error = "No models available"
-	end
+	vim.system(
+		{
+			"curl",
+			"--silent",
+			"--fail",
+			"--connect-timeout",
+			"1",
+			"--max-time",
+			"3",
+			"--header",
+			"Authorization: Bearer " .. key,
+			M.server .. "/v1/models",
+		},
+		{ text = true },
+		vim.schedule_wrap(function(result)
+			if result.code ~= 0 then
+				return
+			end
+			local ok, response = pcall(vim.json.decode, result.stdout)
+			if not ok or type(response) ~= "table" or type(response.data) ~= "table" then
+				return
+			end
+			local fallback
+			for _, model in ipairs(response.data) do
+				if type(model) == "table" and type(model.id) == "string" and model.id ~= "" then
+					if model.id == M.default_model then
+						return ready(model.id)
+					end
+					fallback = fallback or model.id
+				end
+			end
+			if fallback then
+				ready(fallback)
+			end
+		end)
+	)
 end
-
-M.refresh()
 
 return M

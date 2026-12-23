@@ -26,6 +26,20 @@ return {
 
 		keys = {
 			{
+				"<leader>tw",
+				function()
+					require("neotest").run.run_last()
+				end,
+				desc = "Run last test",
+			},
+			{
+				"<leader>tO",
+				function()
+					require("neotest").output_panel.toggle()
+				end,
+				desc = "Test output panel",
+			},
+			{
 				"<leader>tt",
 				function()
 					require("neotest").run.run()

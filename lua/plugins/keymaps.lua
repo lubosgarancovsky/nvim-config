@@ -5,7 +5,7 @@ return {
 
 		opts = {
 			preset = "helix",
-			timeout = 500,
+			delay = 200,
 
 			win = {
 				border = "rounded",
@@ -41,10 +41,7 @@ return {
 					"<leader>x",
 					group = "Diagnostics",
 				},
-				{
-					"<leader>e",
-					group = "Explorer",
-				},
+				{ "gs", group = "Surround" },
 				{
 					"<leader>g",
 					group = "Git",
@@ -52,10 +49,6 @@ return {
 				{
 					"<leader>w",
 					group = "Windows",
-				},
-				{
-					"<leader>a",
-					group = "AI",
 				},
 				{
 					"<leader>u",

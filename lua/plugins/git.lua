@@ -19,7 +19,7 @@ return {
 			{
 				"]h",
 				function()
-					require("gitsigns").next_hunk()
+					require("gitsigns").nav_hunk("next")
 				end,
 				desc = "Next Git hunk",
 			},
@@ -27,7 +27,7 @@ return {
 			{
 				"[h",
 				function()
-					require("gitsigns").prev_hunk()
+					require("gitsigns").nav_hunk("prev")
 				end,
 				desc = "Previous Git hunk",
 			},
@@ -67,9 +67,32 @@ return {
 			{
 				"<leader>gB",
 				function()
-					Snacks.gitbrowse()
+					require("gitsigns").blame()
 				end,
-				desc = "Open in Git",
+				desc = "Blame file",
+			},
+			{
+				"<leader>gt",
+				function()
+					require("gitsigns").toggle_current_line_blame()
+				end,
+				desc = "Toggle inline blame",
+			},
+			{
+				"<leader>gs",
+				mode = "x",
+				function()
+					require("gitsigns").stage_hunk({ vim.fn.line("."), vim.fn.line("v") })
+				end,
+				desc = "Stage selection",
+			},
+			{
+				"<leader>gr",
+				mode = "x",
+				function()
+					require("gitsigns").reset_hunk({ vim.fn.line("."), vim.fn.line("v") })
+				end,
+				desc = "Reset selection",
 			},
 
 			{
